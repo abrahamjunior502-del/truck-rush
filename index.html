@@ -1,0 +1,152 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Truck Rush</title>
+<meta name="claude:search" content="Truck Rush is a colorful traffic jam sliding puzzle. Drag trucks and vans to free the delivery truck through 20 levels, earning coins and stars.">
+<style>
+*{box-sizing:border-box;margin:0;user-select:none}:root{--ink:#24206b;color-scheme:light}
+html,body{height:100%}body{font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;background:linear-gradient(#63b9ff,#d9c9ff 55%,#b9a7ee);color:var(--ink);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app{max-width:430px;margin:auto;min-height:100%;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+button{font:800 17px inherit;font-family:inherit;border:0;border-radius:18px;padding:12px 18px;color:#fff;background:#2f7df6;box-shadow:0 5px 0 #1b4fb0,inset 0 2px #fff6}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #1b4fb0}button:disabled{filter:grayscale(1);opacity:.55}
+.go{background:#55c92f;box-shadow:0 6px 0 #31871a,inset 0 2px #fff6;font-size:26px;padding:16px 54px}
+h1{font-size:76px;line-height:.85;text-align:center;font-weight:900;color:#ffd326;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;transform:rotate(-4deg)}
+h2{font-size:28px;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%}
+.pill{background:#fff;border-radius:30px;padding:8px 14px;font-weight:800}
+#map{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:100%}#map button{padding:12px 0}#map small{display:block;color:#ffe45c;min-height:15px}
+#dock{height:46px;width:74px;background:repeating-linear-gradient(#33d6e8 0 10px,#8cf0f7 10px 16px);border-radius:12px 12px 0 0;margin-bottom:-24px;align-self:center;position:relative;left:var(--x);text-align:center;font-size:24px;color:#fff}
+#board{width:min(100%,58vh);aspect-ratio:1;position:relative;background:#c9bdf3;border:10px solid #eee8ff;border-radius:20px;box-shadow:0 12px 0 #8f7cc9;touch-action:none}
+.cell{position:absolute;width:16.66%;height:16.66%;border:2px solid #b3a3e6;border-radius:9px}
+.t{position:absolute;padding:3px;transition:left .08s ease-out,top .08s ease-out;touch-action:none;will-change:transform}
+.t svg{display:block;pointer-events:none;overflow:visible}.t u{position:absolute;inset:0;display:grid;place-items:center;font-size:38px;color:#fff;text-shadow:0 2px 4px #000;text-decoration:none;pointer-events:none}
+.hint svg{animation:p .5s infinite alternate}@keyframes p{to{filter:brightness(1.4) drop-shadow(0 0 8px #fff)}}
+.no svg{animation:no .25s 2}@keyframes no{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.out{top:-45%!important;transition:top .7s ease-in!important}
+#win{position:fixed;inset:0;background:#24206bb0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;text-align:center;z-index:2}
+#win div{font-size:54px;color:#ffd326}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="app"></div><div id="win" hidden></div>
+<script>
+const L=[[".EEGG.BBAF..DDAF..CC....H.....H.....",2],["JMMDF.J.ADFB.GAEIBCG.EIKC..LLKC...HH",3],["CGKKFFCGAIII.GAEED...BBD...JJHLL...H",4],[".FII...FHHH.C.....CGGBBB..A.E.DDA.E.",5],[".FFDD...GGGB.....B.EE.....ACC...A...",5],[".BKKE..B.JE..CCJEHLGADDHLGA.FILG..FI",6],["HHEEB.JJKKB...AGIICCAG.D.F...D.F....",7],["EIIMMBEHLL.BEHGGJ.FFA.JD.CA..D.C.KK.",8],["MKJJJ.MKEE.CG.DDDCGFABHHGFABI...LLI.",8],[".KJJ...KHHHIDEE..IDCC.FB.GA.FB.GA.LL",9],["CGGFF.CDDBBB.HH.EE..A...IIA.........",10],[".EEED...AHD.FCAHBBFCGG...C.I.....I..",11],["..MMMK.BEE.KIBLLDFICC.DFJHA..FJHAGGG",11],["DHHJJ.DBBLI..CCLI..GGFF...AE..KKAE..",12],["L...J.L.EEJ.HHABFFKKAB.G.IDDDG.ICC..",13],["IIDDB..GG.B.LEJJB.LEACCFHHA..F..KKKF",14],["CCC.GHK.IIGHKEEJJ.DDAFF...ABB.......",15],[".GHHC..GAIC.BBAIJJK.FF.LK.DD.LKEE...",16],[".HH..KFL.JJKFLIIMDBBBGMD..AGEE..ACC.",17],["DDGGE.I..CE.IL.CJJILAHH.F.A..KF.BBBK",18],["......#FFBE.DDABE.CGA...CG....C..HHH",4],["KHHBCCK..BI.GGAFID..AFJD....J#...EE.",6],[".FFJJ.HHHEI..#.EI.BGG...BDAC...DAC#.",7],["BBBCDG...CDGHHACD.E.AFFFE......#....",8],["..GGG..CCFD....FD.#.BBD..HAE...HAE..",9],["BCC...BIIEEEFFAG..J.AG.HJ..DDH.#...#",10],["BBDD...F..CIGFEECIGFA.#.HHA.......#.",11],[".IIKK...BBB.HGG.CCHDD#E#..A.EJFFA..J",12],[".DDDFG....FG#B.CCG.BAII..BAHH.....EE",13],["GJJJLDG.IILD...CKKFFFC.H.EAB#H.EAB..",14]],moves=function moves(b){const o=[],seen={};for(let i=0;i<36;i++){const c=b[i];if(c=='.'||c=='#'||seen[c])continue;seen[c]=1;
+const st=b[i+1]==c&&i%6<5?1:6;let n=1;while(b[i+n*st]==c&&(st==6||i%6+n<6))n++;
+for(const d of[-1,1])for(let k=1;;k++){const t=d<0?i-k*st:i+(n-1+k)*st;
+if(t<0||t>35||(st==1&&(t/6|0)!=(i/6|0))||b[t]!='.')break;const a=[...b];
+for(let j=0;j<n;j++)a[i+j*st]='.';for(let j=0;j<n;j++)a[i+j*st+d*k*st]=c;o.push(a.join(''))}}return o},$=q=>document.querySelector(q),app=$('#app'),win=$('#win');
+let S={coins:100,stars:[],sound:1,day:''};try{Object.assign(S,JSON.parse(localStorage.truckRush||'{}'))}catch(e){}
+const save=()=>{try{localStorage.truckRush=JSON.stringify(S)}catch(e){}};
+// Ad layer: connect a real SDK here. While ready is false, no ad buttons appear.
+const Ads={ready:false,rewarded:async type=>false,interstitial:async()=>{}};
+let ac;function beep(f,d=.08){if(!S.sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const on=(id,f)=>$('#'+id).onclick=()=>{beep(520);f()};
+const bar=back=>`<div class="row"><button id="back">${back}</button><span class="pill">🪙 ${S.coins} 🎟️ ${S.tokens||0}</span></div>`;
+function menu(){const today=new Date().toDateString();
+app.innerHTML=`<h1>Truck<br>Rush</h1><p class="pill">Clear the jam. Deliver the goods.</p><button class="go" id="play">Play</button><button id="lv">Level map</button><button id="gift" ${S.day==today?'disabled':''}>${S.day==today?'Gift collected today':'Daily gift: 25 coins'}</button><button id="set">Settings</button>`;
+on('play',()=>game(Math.min(S.stars.length,L.length-1)));on('lv',map);on('set',settings);on('gift',()=>{S.day=today;grant('gift'+today,ECO.gift,0,'Daily gift');save();menu()})}
+function map(){app.innerHTML=bar('Menu')+`<h2>Level map</h2><div id="map">${L.map((l,i)=>`<button data-i="${i}" ${i>S.stars.length?'disabled':''}>${i+1}<small>${'★'.repeat(S.stars[i]||0)}</small></button>`).join('')}</div>`;
+on('back',menu);app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>game(+b.dataset.i))}
+function settings(){app.innerHTML=bar('Menu')+`<h2>Settings</h2><button id="snd">Sound: ${S.sound?'on':'off'}</button><button id="rs">Reset progress</button>`;
+let sure;on('back',menu);on('snd',()=>{S.sound^=1;save();settings()});on('rs',()=>{if(sure){S={coins:100,stars:[],sound:S.sound,day:S.day};fix();save();settings()}else{sure=1;$('#rs').textContent='Tap again to erase'}})}
+const colors={A:'#19c9dc',B:'#f0342f',C:'#d52ee0',D:'#ffb81c',E:'#8a3ee8',F:'#ff8a3d',G:'#4fc43a',H:'#2f7df6',I:'#ff5c9a'};
+function truck(id,n){const c=colors[id]||'#4fc43a',w=n*100,v=info=>info;
+const R=(x,y,W,H,f,r=8,x2='')=>`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="${r}" fill="${f}" ${x2}/>`;
+let o=R(8,14,w-10,82,'#0004',20);
+for(const x of n>2?[22,w-135,w-55]:[22,w-60])for(const y of [3,79])o+=R(x,y,38,18,'#1d1b36',7)+R(x+8,y+5,22,7,'#8d8aa8',3);
+o+=R(4,11,w-8,78,c,17)+R(4,70,w-8,19,'#0003',12);
+const cab=w-76;
+if(n>2&&'CEG'.includes(id)){o+=R(10,17,cab-18,66,'#dfe6f5',33)+R(24,25,cab-46,13,'#fff',6);for(let x=60;x<cab-30;x+=55)o+=R(x,17,9,66,c,2)}
+else{o+=R(11,17,cab-19,60,'#fff3',10)+R(16,21,cab-29,9,'#fff8',4);for(let x=38;x<cab-20;x+=28)o+=R(x,33,7,40,'#0002',3)}
+o+=R(cab,13,70,72,c,18,'stroke="#0003" stroke-width="3"')+R(cab+5,20,26,54,'#fff4',9)+R(cab+36,19,23,62,'#203a75',9)+R(cab+40,24,7,38,'#bdeaff',3);
+o+=R(w-10,19,7,15,'#fff6a8',3)+R(w-10,66,7,15,'#fff6a8',3)+R(3,20,6,13,'#ff5148',2)+R(3,66,6,13,'#ff5148',2);
+if(id=='A')o+=`<path fill="#ffe13d" stroke="#8a5b00" stroke-width="3" d="M62 27l7 15 16 2-12 11 3 17-14-9-14 9 3-17-12-11 16-2z"/>`;
+return o}
+function art(id,n,v){return `<svg viewBox="0 0 ${v?100:n*100} ${v?n*100:100}" width="100%" height="100%"><g ${v?`transform="translate(0 ${n*100}) rotate(-90)"`:''}>${truck(id,n)}</g></svg>`}
+function game(n){let b=L[n][0],hist=[],count=0,done=0;const par=L[n][1];let limit=n%10==9?par+4:par*2+5;win.hidden=true;
+app.innerHTML=bar('Map')+`<div class="row"><h2>Level ${n+1}</h2><span class="pill" id="mv"></span></div><div id="dock" style="--x:-8%">▲</div><div id="board">${[...Array(36)].map((_,i)=>`<div class="cell" style="left:${i%6*16.66}%;top:${(i/6|0)*16.66}%"></div>`).join('')}</div><p id="tip"></p><div class="row"><button id="un">Undo</button><button id="re">Restart</button><button id="hi">Hint 20🪙</button></div><button id="more" hidden>+5 moves for 30🪙</button>`;
+const board=$('#board'),els={};[...b].forEach((c,i)=>{if(c=='#')board.insertAdjacentHTML('beforeend',`<div class="cell block" style="left:${i%6*16.66}%;top:${(i/6|0)*16.66}%"></div>`)});
+const info=id=>{const i=b.indexOf(id),v=b[i+6]==id;return{i,v,r:i/6|0,c:i%6,n:b.split(id).length-1}};
+for(const id of new Set(b.replace(/[.#]/g,''))){const{v,n}=info(id),e=document.createElement('div');e.className='t'+(v?' v':'');e.style.cssText=`--c:${colors[id]||'#4fc43a'};width:${(v?1:n)*16.66}%;height:${(v?n:1)*16.66}%`;e.innerHTML=art(id,n,v)+'<u></u>';board.append(e);els[id]=e;drag(e,id)}
+function draw(){for(const id in els){const{r,c}=info(id);els[id].style.left=c*16.66+'%';els[id].style.top=r*16.66+'%';els[id].classList.remove('hint')}
+$('#mv').textContent=`Moves ${count} / ${limit}`;$('#un').disabled=!hist.length;$('#hi').disabled=S.coins<20;$('#more').hidden=count<limit||done;$('#more').disabled=S.coins<30;$('#tip').textContent=count>=limit&&!done?'Out of moves. Undo or restart to keep playing.':'Drag trucks to get the blue one to the top.'}
+function drag(e,id){e.onpointerdown=ev=>{if(done||count>=limit)return;e.setPointerCapture(ev.pointerId);
+const a=info(id),step=a.v?6:1,cell=board.clientWidth/6,pos=a.v?a.r:a.c;let min=0,max=0;
+while(pos+min>0&&b[a.i+(min-1)*step]=='.')min--;while(pos+a.n+max<6&&b[a.i+(a.n+max)*step]=='.')max++;
+let d=0,hit=0;e.style.transition='none';const bump=()=>{if(hit)return;hit=1;e.classList.remove('no');e.offsetWidth;e.classList.add('no');beep(110,.12);S.vib!==0&&navigator.vibrate&&navigator.vibrate(30)};
+e.onpointermove=m=>{const raw=(a.v?m.clientY-ev.clientY:m.clientX-ev.clientX)/cell;d=Math.max(min,Math.min(max,raw));if(Math.abs(raw-d)>.2)bump();e.style.transform=a.v?`translate3d(0,${d*cell}px,0)`:`translate3d(${d*cell}px,0,0)`};
+e.onpointerup=e.onpointercancel=()=>{e.onpointermove=e.onpointerup=e.onpointercancel=null;e.style[a.v?'top':'left']=(pos+d)*16.66+'%';e.style.transform='';e.offsetWidth;e.style.transition='';const k=Math.trunc(d+Math.sign(d)*.75);
+if(k){hist.push(b);const x=[...b].map(c=>c==id?'.':c);for(let j=0;j<a.n;j++)x[a.i+(j+k)*step]=id;b=x.join('');count++;beep(260)}draw();if(b[2]=='A')finish()}}}
+function finish(){done=1;els.A.classList.add('out');draw();const st=count<=par?3:count<=par+4?2:1,first=!S.stars[n],pay=first?ECO.first+st*ECO.perStar:(S.count['r'+today()]||0)<ECO.replayCap?ECO.replay:0;
+S.stars[n]=Math.max(st,S.stars[n]||0);S.best={...S.best,[n]:Math.min(count,S.best?.[n]??99)};save();onWin(n,st,first);confetti();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*120));
+setTimeout(()=>{if(!board.isConnected)return;win.hidden=false;win.innerHTML=`<h2>Delivered!</h2><div>${'★'.repeat(st)+'☆'.repeat(3-st)}</div><p>${count} moves (best possible ${par}). +${pay} coins</p><button class="go" id="nx">${n+1<L.length?'Next level':'Level map'}</button><button id="ag">Play again</button>`;
+on('nx',()=>{win.hidden=true;n+1<L.length?game(n+1):map()});on('ag',()=>game(n))},800)}
+on('back',map);on('re',()=>game(n));on('un',()=>{if(done||!hist.length)return;b=hist.pop();count--;draw()});
+on('more',()=>{if(S.coins<30)return;spend(ECO.moves,'Extra moves');limit+=5;game.r();});game.r=()=>{app.querySelector('.pill').textContent=`🪙 ${S.coins} 🎟️ ${S.tokens}`;draw()};
+const hint=free=>{if(done||(!free&&S.coins<ECO.hint))return;const q=[[b,null]],seen=new Set([b]);for(const[x,f]of q){if(x[2]=='A'){const id=[...f].find((c,i)=>c!='.'&&b[i]!=c)||[...b].find((c,i)=>c!='.'&&f[i]!=c);const from=b.indexOf(id),to=f.indexOf(id),v=b[from+6]==id;if(!free)spend(ECO.hint,'Hint');game.r();els[id].classList.add('hint');els[id].querySelector('u').textContent=v?(to<from?'⬆':'⬇'):(to<from?'⬅':'➡');setTimeout(()=>{if(els[id])els[id].querySelector('u').textContent=''},2500);return}
+for(const y of moves(x))if(!seen.has(y)){seen.add(y);q.push([y,f||y])}}};on('hi',()=>hint());if(Ads.ready)for(const[t,f]of[['Watch ad for a hint',()=>hint(true)],['Watch ad for 5 moves',()=>{limit+=5;draw()}]]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>Ads.show(t,()=>board.isConnected&&f());app.append(b)}
+draw()}
+menu();
+</script><script>
+const ECO={first:20,perStar:5,replay:5,replayCap:10,hint:20,moves:30,adCoins:25,gift:25,
+daily:{need:3,c:40,t:0},weekly:{need:15,c:150,t:3},event:{id:'holiday26',name:'Holiday rush',from:'2026-12-20',to:'2027-01-05',need:5,c:100,t:3}};
+// Championship: off. Needs a server to verify moves, published rules and adult-managed prizes. No entry fees, deposits or cash.
+const CHAMPIONSHIP=Object.freeze({enabled:false,rules:null,leaderboard:null,verifyReplay:null});
+function fix(){Object.assign(S,{v:2,tokens:0,log:[],claimed:{},own:{},pick:{},hq:1,count:{}},{...S});}
+const today=()=>new Date().toLocaleDateString('en-CA'),week=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return d.toLocaleDateString('en-CA')};
+function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),2600)}
+function entry(c,t,why){S.coins+=c;S.tokens+=t;S.log.unshift([today(),c,t,why]);S.log.length=Math.min(S.log.length,40);S.updated=Date.now();save()}
+const ok=x=>Number.isInteger(x)&&x>=0;
+function grant(id,c,t,why){if(!ok(c)||!ok(t)||(id&&S.claimed[id]))return false;if(id)S.claimed[id]=1;entry(c,t,why);toast(`+${c} coins${t?`, +${t} tokens`:''}: ${why}`);return true}
+function spend(c,why,t=0){if(!ok(c)||!ok(t)||S.coins<c||S.tokens<t)return false;entry(-c,-t,why);return true}
+const bump=k=>S.count[k]=(S.count[k]||0)+1;
+function onWin(n,st,first){bump('d'+today());bump('w'+week());const e=ECO.event;if(today()>=e.from&&today()<=e.to)bump(e.id);
+let pay=first?ECO.first+st*ECO.perStar:(bump('r'+today())<=ECO.replayCap?ECO.replay:0);
+grant(first?'lv'+n:null,pay,0,`Level ${n+1} delivered`);if(st==3)grant('star'+n,0,1,`Three stars on level ${n+1}`);return pay}
+function goals(){const s=S.stars.filter(Boolean).length,three=S.stars.filter(x=>x==3).length,e=ECO.event,g=(id,name,have,need,c,t)=>({id,name,have:Math.min(have||0,need),need,c,t});
+const a=[g('d'+today(),'Today: win levels',S.count['d'+today()],ECO.daily.need,ECO.daily.c,ECO.daily.t),g('w'+week(),'This week: win levels',S.count['w'+week()],ECO.weekly.need,ECO.weekly.c,ECO.weekly.t),
+g('a1','First delivery',s,1,20,0),g('a10','Deliver 10 levels',s,10,80,2),g('a20','Deliver 20 levels',s,20,200,5),g('a3','Three stars on 10 levels',three,10,150,4)];
+if(today()>=e.from&&today()<=e.to)a.splice(2,0,g(e.id,e.name+' event',S.count[e.id],e.need,e.c,e.t));DIST.forEach(([nm],d)=>a.push(g('isle'+d,'Finish '+nm,S.stars.slice(d*10,d*10+10).filter(Boolean).length,10,100,3)));return a}
+const head=t=>bar('Menu')+`<h2>${t}</h2><p>Coins and tokens are game items only. They have no cash value.</p>`;
+const back=()=>on('back',menu);
+function rewards(){const G=goals();app.innerHTML=head('Rewards')+G.map((g,i)=>`<div class="card"><span>${g.name} (${g.have}/${g.need})<br><small>${g.c} coins${g.t?`, ${g.t} tokens`:''}</small></span><button data-i="${i}" ${g.have<g.need||S.claimed['g'+g.id]?'disabled':''}>${S.claimed['g'+g.id]?'Claimed':'Claim'}</button></div>`).join('')+'<h2>History</h2>'+(S.log.slice(0,8).map(l=>`<small>${l[0]}: ${l[3]} (${l[1]} coins, ${l[2]} tokens)</small>`).join('')||'<p>Win a level to earn your first coins.</p>');
+back();app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const g=G[b.dataset.i];if(g.have>=g.need)grant('g'+g.id,g.c,g.t,g.name);rewards()})}
+// [id,name,value,coins,tokens]
+const SHOP={paint:[['p0','Teal','#19c9dc',0,0],['p1','Sunset orange','#ff7a1a',100,0],['p2','Midnight blue','#3446b8',150,0],['p3','Royal gold','#e8a800',0,8]],
+model:[['m0','Box truck','',0,0],['m1','Express stripes','<path d="M18 36h90M18 62h90" stroke="#fff" stroke-width="9"/>',200,0],['m2','Tanker','<rect x="14" y="24" width="100" height="52" rx="26" fill="#eef3ff" stroke="#0003" stroke-width="4"/>',350,4]],
+wheel:[['w0','Steel','#8d8aa8',0,0],['w1','Gold','#ffd326',120,0],['w2','Neon','#4dffb0',0,5]],
+effect:[['f0','None','none',0,0],['f1','Glow exit','drop-shadow(0 0 14px #fff)',120,0],['f2','Gold trail','drop-shadow(0 30px 6px #ffd326)',0,6]]};
+const chosen=k=>SHOP[k].find(x=>x[0]==S.pick[k])||SHOP[k][0];
+const baseTruck=truck;truck=(id,n)=>{let o=baseTruck(id,n);if(id=='A')o=o.replaceAll('#8d8aa8',chosen('wheel')[2])+chosen('model')[2];return o};
+function skin(){colors.A=chosen('paint')[2];document.documentElement.style.setProperty('--fx',chosen('effect')[2]);document.body.style.background=['','linear-gradient(#ffb36b,#ffd9c2 55%,#c9a7ee)','linear-gradient(#45d0b0,#d5f5c9 55%,#9bd6a6)','linear-gradient(#27307a,#8a62c9 55%,#e58fb4)'][S.hq-1]}
+function garage(){skin();app.innerHTML=head('Garage')+`<div style="width:170px">${art('A',2,false)}</div>`+Object.keys(SHOP).map(k=>`<b>${{paint:'Paint',model:'Truck',wheel:'Wheels',effect:'Exit effect'}[k]}</b><div class="chips">${SHOP[k].map(([id,nm,,c,t])=>`<button data-k="${k}" data-id="${id}">${nm}<br><small>${chosen(k)[0]==id?'Selected':!c&&!t||S.own[id]?'Use':[c&&c+' coins',t&&t+' tokens'].filter(Boolean).join(', ')}</small></button>`).join('')}</div>`).join('');
+back();app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const{k,id}=b.dataset,[,nm,,c,t]=SHOP[k].find(x=>x[0]==id);if((c||t)&&!S.own[id]){if(!spend(c,'Garage: '+nm,t))return toast('Not enough yet. Win levels or claim rewards.');S.own[id]=1}S.pick[k]=id;save();garage()})}
+const HQ=[['Depot yard','🏚️',0,0],['Sunset harbour','🏠🏗️',200,0],['Green valley hub','🏢🏬🌳',450,5],['Neon city HQ','🏙️🏢🏬✨',900,12]];
+function district(){skin();const nx=HQ[S.hq];app.innerHTML=head('District')+`<div style="font-size:56px">${HQ[S.hq-1][1]}</div><b>${HQ[S.hq-1][0]}, headquarters level ${S.hq} of 4</b>`+(nx?`<button id="up">Unlock ${nx[0]}: ${nx[2]} coins${nx[3]?`, ${nx[3]} tokens`:''}</button>`:'<p>Your district is fully built.</p>');
+back();nx&&on('up',()=>{if(!spend(nx[2],'District: '+nx[0],nx[3]))return toast('Not enough yet.');S.hq++;save();district()})}
+// AdMob bridge. The native app sets window.TruckAds and calls onAdReward(id) from the SDK reward callback only.
+const pending={};Ads.ready=!!window.TruckAds;
+Ads.show=(type,give)=>{if(!Ads.ready||!navigator.onLine)return toast('No ad available right now.');const id=type+Date.now();pending[id]=give;window.TruckAds.showRewarded(type,id)};
+window.onAdReward=id=>{const f=pending[id];delete pending[id];f&&f(id)};
+const baseMenu=menu;menu=()=>{baseMenu();skin();for(const[t,f]of[['Rewards',rewards],['Garage',garage],['District',district],...(Ads.ready?[['Watch ad for '+ECO.adCoins+' coins',()=>Ads.show('coins',id=>{grant(id,ECO.adCoins,0,'Rewarded ad');menu()})]]:[])]){const b=document.createElement('button');b.textContent=t;b.onclick=f;$('#set').before(b)}};
+fix();skin();menu();
+</script>
+<style>.card{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;background:#fff;border-radius:16px;padding:10px;font-weight:700}.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.chips button{font-size:14px}.out svg{filter:var(--fx)}
+.toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:#24206b;color:#fff;border-radius:20px;padding:10px 16px;font-weight:700;z-index:5;animation:in .3s}.toast~.toast{margin-top:52px}@keyframes in{from{translate:0 -30px;opacity:0}}</style>
+<script>
+const DIST=[['Green Island','#72c943','#4e9a2b'],['Sandy Harbour','#f2c568','#c58d3c'],['Roadworks Ridge','#9fb4c9','#687f99']];
+function box(x,y,c,h){return `<g transform="translate(${x} ${y})"><path d="M-20 0L0 10V${10-h}L-20 ${-h}z" fill="${c}"/><path d="M20 0L0 10V${10-h}L20 ${-h}z" fill="${c}" style="filter:brightness(.7)"/><path d="M-20 ${-h}L0 ${-h-10}L20 ${-h}L0 ${10-h}z" fill="${c}" style="filter:brightness(1.25)"/><path d="M-14 ${9-h}v6m8 -3v6" stroke="#fff6a8" stroke-width="4"/></g>`}
+const PT=[[62,250],[132,262],[208,246],[286,226],[244,182],[170,190],[94,172],[108,118],[188,108],[272,96]];
+function island(d){const[nm,top,side]=DIST[d],road='M'+PT.join('L');
+return `<h2>${nm}</h2><svg viewBox="0 0 360 310" width="100%"><path d="M20 210Q10 80 110 70T340 80Q360 200 320 260T120 296Q30 292 20 210" transform="translate(0 14)" fill="#8a5630"/><path d="M20 210Q10 80 110 70T340 80Q360 200 320 260T120 296Q30 292 20 210" fill="${top}" stroke="${side}" stroke-width="7"/>
+<path d="${road}" fill="none" stroke="#646a78" stroke-width="30" stroke-linejoin="round"/><path d="${road}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="9 8"><animate attributeName="stroke-dashoffset" values="34;0" dur="1.4s" repeatCount="indefinite"/></path>
+${box(60,140,'#35b8c9',36)}${box(160,70,'#e8504b',42)}${box(234,140,'#4fb85a',28)}${box(304,160,'#ffb81c',34)}
+${PT.map(([x,y],j)=>{const i=d*10+j,open=i<=S.stars.length||S.stars[i];return `<g class="node" ${open?`data-i="${i}" tabindex="0" role="button" aria-label="Level ${i+1}"`:''}><circle cx="${x}" cy="${y}" r="17" fill="${open?(j==9?'#ff5a3c':'#2f7df6'):'#9a9cab'}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" fill="#fff" font-weight="800">${i+1}</text><text x="${x}" y="${y+30}" text-anchor="middle" fill="#ffe13d" stroke="#24206b" stroke-width="3" paint-order="stroke">${'★'.repeat(S.stars[i]||0)}</text></g>`}).join('')}</svg>`}
+map=()=>{skin();app.innerHTML=bar('Menu')+DIST.map((_,d)=>island(d)).join('')+'<p>Red stops are challenges with tight move limits.</p>';on('back',menu);
+app.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>game(+e.dataset.i));const cur=app.querySelector(`[data-i="${Math.min(S.stars.length,L.length-1)}"]`);cur?.scrollIntoView({block:'center'})};
+function overlay(title,text,btns){win.hidden=false;win.innerHTML=`<h2>${title}</h2><p style="max-width:280px">${text}</p>`;btns.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{win.hidden=true;f&&f()};win.append(b)})}
+const playGame=game;game=n=>{playGame(n);if(n%10==9)app.querySelector('h2').textContent=`Challenge ${n+1}`;
+const p=document.createElement('button');p.textContent='Pause';p.onclick=()=>overlay('Paused','Your board is waiting.',[['Resume'],['Restart level',()=>game(n)],['World map',map]]);app.append(p);
+if(n==0&&!S.tut)overlay('How to play','Drag trucks along the way they face. Clear a path and drive the starred truck to the arrow. Undo reverses a move. Hint shows the next one.',[['Start driving',()=>{S.tut=1;save()}]]);
+if(n==20)toast('New: striped barriers never move.')};
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<30;i++){const e=document.createElement('i');e.className='bit';e.style.cssText=`left:${Math.random()*100}%;background:hsl(${i*47},90%,60%);animation-delay:${Math.random()*.5}s`;document.body.append(e);setTimeout(()=>e.remove(),2400)}}
+const oldSet=settings;settings=()=>{oldSet();const b=document.createElement('button');b.textContent='Vibration: '+(S.vib===0?'off':'on');b.onclick=()=>{S.vib=S.vib===0?1:0;save();settings()};$('#rs').before(b)};
+const oldMenu=menu;menu=()=>{oldMenu();$('#lv').textContent='World map'};menu();
+</script>
+<style>.node{cursor:pointer}.block{background:repeating-linear-gradient(45deg,#ffb81c 0 8px,#33304f 8px 16px);border:4px solid #eee8ff;box-shadow:0 5px 0 #0003}.bit{position:fixed;top:-12px;width:9px;height:14px;z-index:4;pointer-events:none;animation:fall 1.7s ease-in forwards}@keyframes fall{to{transform:translateY(105vh) rotate(700deg)}}</style>
+</body></html>
