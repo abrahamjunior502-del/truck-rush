@@ -1,0 +1,73 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Truck Rush</title>
+<meta name="claude:search" content="Truck Rush is a colorful traffic jam sliding puzzle. Drag trucks and vans to free the delivery truck through 20 levels, earning coins and stars.">
+<style>
+*{box-sizing:border-box;margin:0;user-select:none}:root{--ink:#24206b;color-scheme:light}
+html,body{height:100%}body{font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;background:linear-gradient(#63b9ff,#d9c9ff 55%,#b9a7ee);color:var(--ink);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app{max-width:430px;margin:auto;min-height:100%;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+button{font:800 17px inherit;font-family:inherit;border:0;border-radius:18px;padding:12px 18px;color:#fff;background:#2f7df6;box-shadow:0 5px 0 #1b4fb0,inset 0 2px #fff6}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #1b4fb0}button:disabled{filter:grayscale(1);opacity:.55}
+.go{background:#55c92f;box-shadow:0 6px 0 #31871a,inset 0 2px #fff6;font-size:26px;padding:16px 54px}
+h1{font-size:76px;line-height:.85;text-align:center;font-weight:900;color:#ffd326;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;transform:rotate(-4deg)}
+h2{font-size:28px;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%}
+.pill{background:#fff;border-radius:30px;padding:8px 14px;font-weight:800}
+#map{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:100%}#map button{padding:12px 0}#map small{display:block;color:#ffe45c;min-height:15px}
+#dock{height:46px;width:74px;background:repeating-linear-gradient(#33d6e8 0 10px,#8cf0f7 10px 16px);border-radius:12px 12px 0 0;margin-bottom:-24px;align-self:center;position:relative;left:var(--x);text-align:center;font-size:24px;color:#fff}
+#board{width:min(100%,58vh);aspect-ratio:1;position:relative;background:#c9bdf3;border:10px solid #eee8ff;border-radius:20px;box-shadow:0 12px 0 #8f7cc9;touch-action:none}
+.cell{position:absolute;width:16.66%;height:16.66%;border:2px solid #b3a3e6;border-radius:9px}
+.t{position:absolute;padding:3px;transition:left .08s ease-out,top .08s ease-out;touch-action:none;will-change:transform}
+.t i{display:flex;height:100%;border-radius:12px;background:var(--c);box-shadow:inset 0 3px 3px #fff9,inset 0 -7px 0 #0003,0 6px 5px #2226;font-style:normal;padding:4px 4px 9px;gap:3px}
+.v i{flex-direction:column}.t b{flex:1;border-radius:7px;background:#fff2;box-shadow:inset 0 2px #fff8;display:grid;place-items:center;color:#fff;font-size:24px}
+.t s{flex:0 0 30%;max-height:42px;max-width:42px;align-self:stretch;border-radius:8px;background:linear-gradient(135deg,#bfe9ff,#27417d 45%);border:4px solid var(--c);filter:brightness(1.1)}.v s{max-width:none}.t:not(.v) s{max-height:none;order:2}
+.hint i{outline:4px solid #fff;animation:p .5s infinite alternate}@keyframes p{to{filter:brightness(1.35)}}
+.out{top:-45%!important;transition:top .7s ease-in!important}
+#win{position:fixed;inset:0;background:#24206bb0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;text-align:center;z-index:2}
+#win div{font-size:54px;color:#ffd326}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="app"></div><div id="win" hidden></div>
+<script>
+const L=[[".EEGG.BBAF..DDAF..CC....H.....H.....",2],["JMMDF.J.ADFB.GAEIBCG.EIKC..LLKC...HH",3],["CGKKFFCGAIII.GAEED...BBD...JJHLL...H",4],[".FII...FHHH.C.....CGGBBB..A.E.DDA.E.",5],[".FFDD...GGGB.....B.EE.....ACC...A...",5],[".BKKE..B.JE..CCJEHLGADDHLGA.FILG..FI",6],["HHEEB.JJKKB...AGIICCAG.D.F...D.F....",7],["EIIMMBEHLL.BEHGGJ.FFA.JD.CA..D.C.KK.",8],["MKJJJ.MKEE.CG.DDDCGFABHHGFABI...LLI.",8],[".KJJ...KHHHIDEE..IDCC.FB.GA.FB.GA.LL",9],["CGGFF.CDDBBB.HH.EE..A...IIA.........",10],[".EEED...AHD.FCAHBBFCGG...C.I.....I..",11],["..MMMK.BEE.KIBLLDFICC.DFJHA..FJHAGGG",11],["DHHJJ.DBBLI..CCLI..GGFF...AE..KKAE..",12],["L...J.L.EEJ.HHABFFKKAB.G.IDDDG.ICC..",13],["IIDDB..GG.B.LEJJB.LEACCFHHA..F..KKKF",14],["CCC.GHK.IIGHKEEJJ.DDAFF...ABB.......",15],[".GHHC..GAIC.BBAIJJK.FF.LK.DD.LKEE...",16],[".HH..KFL.JJKFLIIMDBBBGMD..AGEE..ACC.",17],["DDGGE.I..CE.IL.CJJILAHH.F.A..KF.BBBK",18]],moves=function moves(b){const o=[],seen={};for(let i=0;i<36;i++){const c=b[i];if(c=='.'||seen[c])continue;seen[c]=1;
+const st=b[i+1]==c&&i%6<5?1:6;let n=1;while(b[i+n*st]==c&&(st==6||i%6+n<6))n++;
+for(const d of[-1,1])for(let k=1;;k++){const t=d<0?i-k*st:i+(n-1+k)*st;
+if(t<0||t>35||(st==1&&(t/6|0)!=(i/6|0))||b[t]!='.')break;const a=[...b];
+for(let j=0;j<n;j++)a[i+j*st]='.';for(let j=0;j<n;j++)a[i+j*st+d*k*st]=c;o.push(a.join(''))}}return o},$=q=>document.querySelector(q),app=$('#app'),win=$('#win');
+let S={coins:100,stars:[],sound:1,day:''};try{Object.assign(S,JSON.parse(localStorage.truckRush||'{}'))}catch(e){}
+const save=()=>{try{localStorage.truckRush=JSON.stringify(S)}catch(e){}};
+// Ad layer: connect a real SDK here. While ready is false, no ad buttons appear.
+const Ads={ready:false,rewarded:async type=>false,interstitial:async()=>{}};
+let ac;function beep(f,d=.08){if(!S.sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const on=(id,f)=>$('#'+id).onclick=()=>{beep(520);f()};
+const bar=back=>`<div class="row"><button id="back">${back}</button><span class="pill">🪙 ${S.coins}</span></div>`;
+function menu(){const today=new Date().toDateString();
+app.innerHTML=`<h1>Truck<br>Rush</h1><p class="pill">Clear the jam. Deliver the goods.</p><button class="go" id="play">Play</button><button id="lv">Level map</button><button id="gift" ${S.day==today?'disabled':''}>${S.day==today?'Gift collected today':'Daily gift: 25 coins'}</button><button id="set">Settings</button>`;
+on('play',()=>game(Math.min(S.stars.length,L.length-1)));on('lv',map);on('set',settings);on('gift',()=>{S.day=today;S.coins+=25;save();menu()})}
+function map(){app.innerHTML=bar('Menu')+`<h2>Level map</h2><div id="map">${L.map((l,i)=>`<button data-i="${i}" ${i>S.stars.length?'disabled':''}>${i+1}<small>${'★'.repeat(S.stars[i]||0)}</small></button>`).join('')}</div>`;
+on('back',menu);app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>game(+b.dataset.i))}
+function settings(){app.innerHTML=bar('Menu')+`<h2>Settings</h2><button id="snd">Sound: ${S.sound?'on':'off'}</button><button id="rs">Reset progress</button>`;
+let sure;on('back',menu);on('snd',()=>{S.sound^=1;save();settings()});on('rs',()=>{if(sure){S={coins:100,stars:[],sound:S.sound,day:S.day};save();settings()}else{sure=1;$('#rs').textContent='Tap again to erase'}})}
+const colors={A:'#19c9dc',B:'#f0342f',C:'#d52ee0',D:'#ffb81c',E:'#8a3ee8',F:'#ff8a3d',G:'#4fc43a',H:'#2f7df6',I:'#ff5c9a'};
+function game(n){let b=L[n][0],hist=[],count=0,done=0;const par=L[n][1];let limit=par*2+5;win.hidden=true;
+app.innerHTML=bar('Map')+`<div class="row"><h2>Level ${n+1}</h2><span class="pill" id="mv"></span></div><div id="dock" style="--x:-8%">▲</div><div id="board">${[...Array(36)].map((_,i)=>`<div class="cell" style="left:${i%6*16.66}%;top:${(i/6|0)*16.66}%"></div>`).join('')}</div><p>Drag trucks to get the blue one to the top.</p><div class="row"><button id="un">Undo</button><button id="re">Restart</button><button id="hi">Hint 20🪙</button></div><button id="more" hidden>+5 moves for 30🪙</button>`;
+const board=$('#board'),els={};
+const info=id=>{const i=b.indexOf(id),v=b[i+6]==id;return{i,v,r:i/6|0,c:i%6,n:b.split(id).length-1}};
+for(const id of new Set(b.replace(/\./g,''))){const{v,n}=info(id),e=document.createElement('div');e.className='t'+(v?' v':'');e.style.cssText=`--c:${colors[id]||'#4fc43a'};width:${(v?1:n)*16.66}%;height:${(v?n:1)*16.66}%`;e.innerHTML=`<i><s></s><b>${id=='A'?'★':v?'↕':'↔'}</b></i>`;board.append(e);els[id]=e;drag(e,id)}
+function draw(){for(const id in els){const{r,c}=info(id);els[id].style.left=c*16.66+'%';els[id].style.top=r*16.66+'%';els[id].classList.remove('hint')}
+$('#mv').textContent=`Moves ${count} / ${limit}`;$('#un').disabled=!hist.length;$('#hi').disabled=S.coins<20;$('#more').hidden=count<limit||done;$('#more').disabled=S.coins<30}
+function drag(e,id){e.onpointerdown=ev=>{if(done||count>=limit)return;e.setPointerCapture(ev.pointerId);
+const a=info(id),step=a.v?6:1,cell=board.clientWidth/6,pos=a.v?a.r:a.c;let min=0,max=0;
+while(pos+min>0&&b[a.i+(min-1)*step]=='.')min--;while(pos+a.n+max<6&&b[a.i+(a.n+max)*step]=='.')max++;
+let d=0;e.style.transition='none';
+e.onpointermove=m=>{d=Math.max(min,Math.min(max,(a.v?m.clientY-ev.clientY:m.clientX-ev.clientX)/cell));e.style.transform=a.v?`translate3d(0,${d*cell}px,0)`:`translate3d(${d*cell}px,0,0)`};
+e.onpointerup=e.onpointercancel=()=>{e.onpointermove=e.onpointerup=e.onpointercancel=null;e.style[a.v?'top':'left']=(pos+d)*16.66+'%';e.style.transform='';e.offsetWidth;e.style.transition='';const k=Math.trunc(d+Math.sign(d)*.75);
+if(k){hist.push(b);const x=[...b].map(c=>c==id?'.':c);for(let j=0;j<a.n;j++)x[a.i+(j+k)*step]=id;b=x.join('');count++;beep(260)}draw();if(b[2]=='A')finish()}}}
+function finish(){done=1;els.A.classList.add('out');draw();const st=count<=par?3:count<=par+4?2:1,first=!S.stars[n],pay=first?20+st*5:5;
+S.stars[n]=Math.max(st,S.stars[n]||0);S.coins+=pay;save();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*120));
+setTimeout(()=>{if(!board.isConnected)return;win.hidden=false;win.innerHTML=`<h2>Delivered!</h2><div>${'★'.repeat(st)+'☆'.repeat(3-st)}</div><p>${count} moves (best possible ${par}). +${pay} coins</p><button class="go" id="nx">${n+1<L.length?'Next level':'Level map'}</button><button id="ag">Play again</button>`;
+on('nx',()=>{win.hidden=true;n+1<L.length?game(n+1):map()});on('ag',()=>game(n))},800)}
+on('back',map);on('re',()=>game(n));on('un',()=>{if(done||!hist.length)return;b=hist.pop();count--;draw()});
+on('more',()=>{if(S.coins<30)return;S.coins-=30;limit+=5;save();game.r();});game.r=()=>{app.querySelector('.pill').textContent='🪙 '+S.coins;draw()};
+on('hi',()=>{if(done||S.coins<20)return;const q=[[b,null]],seen=new Set([b]);for(const[x,f]of q){if(x[2]=='A'){const id=[...f].find((c,i)=>c!='.'&&b[i]!=c)||[...b].find((c,i)=>c!='.'&&f[i]!=c);const from=b.indexOf(id),to=f.indexOf(id),v=b[from+6]==id;S.coins-=20;save();game.r();els[id].classList.add('hint');els[id].querySelector('b').textContent=v?(to<from?'⬆':'⬇'):(to<from?'⬅':'➡');setTimeout(()=>{if(els[id])els[id].querySelector('b').textContent=id=='A'?'★':v?'↕':'↔'},2500);return}
+for(const y of moves(x))if(!seen.has(y)){seen.add(y);q.push([y,f||y])}}});
+draw()}
+menu();
+</script></body></html>
